@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fiche complète — Prétraitement des données</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F7F5EF;
+    --paper-line:#E7E2D4;
+    --ink:#20232B;
+    --ink-soft:#5C6270;
+    --ink-faint:#8B8F98;
+
+    --prep:#8A3B4C;
+    --prep-deep:#652A36;
+    --prep-soft:#F6E7EA;
+    --prep-line:#E4C2CA;
+
+    --code:#0E6E63;
+    --code-deep:#0A4F47;
+    --code-soft:#E1F2EE;
+    --code-line:#B9DED6;
+
+    --exo:#A85A21;
+    --exo-deep:#7C4118;
+    --exo-soft:#FBECDD;
+    --exo-line:#EBCBA3;
+
+    --card:#FFFFFF;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--paper); color:var(--ink);
+    font-family:'Inter', system-ui, sans-serif; font-size:16px; line-height:1.65;
+    background-image: linear-gradient(var(--paper-line) 1px, transparent 1px);
+    background-size: 100% 44px;
+  }
+  h1,h2,h3,h4{ font-family:'Fraunces', serif; font-weight:600; color:var(--ink); margin:0 0 0.4em; letter-spacing:-0.01em; }
+  code, pre, .mono{ font-family:'JetBrains Mono', monospace; }
+  .wrap{ max-width:880px; margin:0 auto; padding:0 28px 120px; }
+
+  .tabs{ position:fixed; right:0; top:120px; z-index:40; display:flex; flex-direction:column; gap:10px; }
+  .tab{
+    writing-mode: vertical-rl; text-orientation: mixed; font-family:'Fraunces', serif; font-weight:600;
+    font-size:13px; letter-spacing:0.06em; padding:14px 8px; border-radius:10px 0 0 10px; cursor:pointer;
+    text-decoration:none; box-shadow: -2px 3px 8px rgba(30,20,10,0.10); transition: transform .15s ease;
+  }
+  .tab:hover{ transform: translateX(-6px); }
+  .tab.gloss{ background:var(--ink); color:#fff; }
+  .tab.prep{ background:var(--prep); color:#fff; }
+  .tab.exo{ background:var(--exo); color:#fff; }
+  @media (max-width: 720px){ .tabs{ display:none; } }
+
+  .hero{ padding:64px 0 40px; border-bottom:1px solid var(--paper-line); }
+  .hero .eyebrow{ font-family:'JetBrains Mono', monospace; font-size:12.5px; color:var(--ink-faint); letter-spacing:0.12em; text-transform:uppercase; margin-bottom:14px; }
+  .hero h1{ font-size:clamp(30px, 5vw, 46px); line-height:1.05; max-width:14ch; }
+  .hero p.sub{ max-width:60ch; color:var(--ink-soft); font-size:17px; margin-top:14px; }
+  .hero-badges{ display:flex; gap:10px; flex-wrap:wrap; margin-top:26px; }
+  .badge{ font-family:'JetBrains Mono', monospace; font-size:12px; padding:6px 12px; border-radius:100px; border:1px solid currentColor; }
+  .badge.prep{ color:var(--prep); background:var(--prep-soft); border-color:var(--prep-line); }
+  .badge.exo{ color:var(--exo-deep); background:var(--exo-soft); border-color:var(--exo-line); }
+
+  .toc{ display:flex; gap:22px; flex-wrap:wrap; padding:22px 0; margin-bottom:10px; font-family:'JetBrains Mono', monospace; font-size:13px; }
+  .toc a{ text-decoration:none; color: var(--ink-soft); border-bottom:2px solid transparent; padding-bottom:4px; }
+  .toc a:hover{ color: var(--ink); }
+
+  section.block{ padding:52px 0 8px; scroll-margin-top: 20px; }
+  .section-head{ display:flex; align-items:baseline; gap:14px; margin-bottom:8px; }
+  .section-tag{ font-family:'JetBrains Mono', monospace; font-size:12.5px; letter-spacing:0.1em; padding:4px 10px; border-radius:6px; white-space:nowrap; }
+  .prep .section-tag{ background:var(--prep); color:#fff; }
+  .exo .section-tag{ background:var(--exo); color:#fff; }
+  section.block h2{ font-size:28px; }
+  section.block > p.lede{ color:var(--ink-soft); max-width:66ch; margin-bottom:28px; }
+
+  .chapter{
+    background:var(--card); border-radius:var(--radius); padding:24px 26px 26px; margin-bottom:18px;
+    border:1px solid var(--paper-line); box-shadow: 0 1px 2px rgba(30,20,10,0.03);
+  }
+  .chapter h3{ font-size:19px; display:flex; align-items:center; gap:10px; }
+  .chapter h3 .num{ font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--prep); background:var(--prep-soft); border-radius:6px; padding:2px 8px; }
+  .chapter p{ margin:0.55em 0; }
+  .chapter ul, .chapter ol{ padding-left:22px; margin:0.55em 0; }
+  .chapter li{ margin:3px 0; }
+
+  .analogy{ background:#FAFAF7; border-left:3px solid var(--prep-line); padding:10px 14px; border-radius:0 8px 8px 0; font-size:14.5px; color:var(--ink-soft); margin:10px 0; font-style:italic; }
+
+  .callout{ margin:12px 0; padding:11px 15px; border-radius:10px; font-size:14px; }
+  .callout.trap{ background:var(--exo-soft); color:var(--exo-deep); border:1px solid var(--exo-line); }
+  .callout.vocab{ background:var(--prep-soft); color:var(--prep-deep); border:1px solid var(--prep-line); }
+  .callout b{ font-weight:600; }
+
+  pre{ background:#1D2027; color:#E8E9EE; padding:13px 16px; border-radius:10px; overflow-x:auto; font-size:13.5px; line-height:1.55; margin:10px 0; }
+  code.inline{ background:var(--paper-line); padding:1px 6px; border-radius:5px; font-size:0.9em; }
+
+  table{ border-collapse:collapse; width:100%; margin:12px 0; font-size:13.5px; }
+  th,td{ border:1px solid var(--paper-line); padding:7px 9px; text-align:left; vertical-align:top; }
+  th{ background:var(--paper); font-family:'JetBrains Mono',monospace; font-weight:600; font-size:12px; }
+
+  .illus{ display:flex; justify-content:center; margin:16px 0 4px; }
+  .illus svg{ max-width:100%; height:auto; }
+  figcaption{ text-align:center; color:var(--ink-faint); font-size:12px; margin-top:6px; font-family:'JetBrains Mono', monospace; }
+
+  .glossary-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; }
+  @media (max-width:640px){ .glossary-grid{ grid-template-columns:1fr; } }
+  .gterm{ background:var(--card); border:1px solid var(--paper-line); border-radius:10px; padding:12px 14px; }
+  .gterm b{ display:block; font-family:'Fraunces',serif; font-size:15px; color:var(--prep-deep); margin-bottom:3px; }
+  .gterm span{ font-size:13.5px; color:var(--ink-soft); }
+
+  .exo-item{ background:var(--card); border:1px solid var(--exo-line); border-left:4px solid var(--exo); border-radius:10px; padding:18px 20px; margin-bottom:14px; }
+  .exo-item .exo-num{ font-family:'JetBrains Mono', monospace; color:var(--exo); font-size:12.5px; letter-spacing:0.08em; margin-bottom:6px; display:block; }
+  .exo-item h4{ font-size:16.5px; margin-bottom:6px; }
+  details{ margin-top:10px; }
+  summary{ cursor:pointer; font-family:'JetBrains Mono', monospace; font-size:13px; color:var(--exo-deep); background:var(--exo-soft); padding:7px 13px; border-radius:8px; list-style:none; display:inline-block; user-select:none; }
+  summary::-webkit-details-marker{ display:none; }
+  summary::before{ content:"▸ "; }
+  details[open] summary::before{ content:"▾ "; }
+  .solution{ margin-top:10px; padding:13px 15px; background:var(--paper); border-radius:10px; border:1px dashed var(--exo-line); }
+  .solution p:first-child{ margin-top:0; }
+
+  footer{ margin-top:60px; padding-top:22px; border-top:1px solid var(--paper-line); color:var(--ink-faint); font-size:13px; font-family:'JetBrains Mono', monospace; }
+  @media print{ .tabs{ display:none; } body{ background:#fff; background-image:none; } }
+</style>
+</head>
+<body>
+
+<div class="tabs">
+  <a href="#glossaire" class="tab gloss">GLOSSAIRE</a>
+  <a href="#concepts" class="tab prep">CONCEPTS</a>
+  <a href="#exercices" class="tab exo">EXERCICES</a>
+</div>
+
+<div class="wrap">
+
+  <div class="hero">
+    <div class="eyebrow">Fiche complète · Prétraitement des données</div>
+    <h1>Nettoyer, préparer, ne jamais tricher.</h1>
+    <p class="sub">Toutes les étapes et tout le vocabulaire du prétraitement, expliqués simplement avant chaque terme technique, avec le code correspondant et les pièges classiques. Rien n'est laissé de côté.</p>
+    <div class="hero-badges">
+      <span class="badge prep">17 concepts · vocabulaire complet</span>
+      <span class="badge exo">8 exercices corrigés</span>
+    </div>
+  </div>
+
+  <nav class="toc">
+    <a href="#glossaire">→ Glossaire rapide</a>
+    <a href="#concepts">→ Les 17 concepts en détail</a>
+    <a href="#exercices">→ Exercices corrigés</a>
+  </nav>
+
+  <!-- =========================================================== -->
+  <!-- GLOSSAIRE -->
+  <!-- =========================================================== -->
+  <section class="block" id="glossaire">
+    <div class="section-head">
+      <span class="section-tag" style="background:var(--ink);color:#fff">00 — GLOSSAIRE</span>
+      <h2>Tout le vocabulaire, en un coup d'œil</h2>
+    </div>
+    <p class="lede">Avant de rentrer dans le détail, voici chaque mot technique traduit en une phrase simple. Reviens ici dès qu'un terme te bloque plus loin dans la fiche.</p>
+
+    <div class="glossary-grid">
+      <div class="gterm"><b>Doublon</b><span>Deux lignes identiques (ou presque) qui représentent la même chose comptée deux fois.</span></div>
+      <div class="gterm"><b>Valeur manquante (NaN)</b><span>Une case vide dans le tableau — une information qui n'a pas été renseignée.</span></div>
+      <div class="gterm"><b>Imputation</b><span>Remplacer une valeur manquante par une estimation raisonnable (moyenne, médiane...).</span></div>
+      <div class="gterm"><b>Valeur aberrante (outlier)</b><span>Une valeur qui sort trop du lot par rapport aux autres — à corriger si impossible, à garder si rare mais réelle.</span></div>
+      <div class="gterm"><b>IQR</b><span>L'écart entre le 1er et le 3e quart des valeurs triées — sert à détecter les valeurs aberrantes.</span></div>
+      <div class="gterm"><b>Winsoriser</b><span>Ramener une valeur extrême à une borne raisonnable, au lieu de la supprimer.</span></div>
+      <div class="gterm"><b>Normalisation / Standardisation</b><span>Remettre toutes les colonnes numériques à la même échelle, pour qu'aucune ne domine les autres.</span></div>
+      <div class="gterm"><b>Transformation logarithmique</b><span>Compresser les grands écarts d'une colonne très étalée (ex: revenus), sans supprimer d'information.</span></div>
+      <div class="gterm"><b>Feature engineering</b><span>Fabriquer une nouvelle colonne utile à partir de colonnes existantes (ratio, moyenne, etc.).</span></div>
+      <div class="gterm"><b>Encodage</b><span>Transformer du texte (catégories) en nombres, car un modèle ne calcule qu'avec des chiffres.</span></div>
+      <div class="gterm"><b>Encodage ordinal</b><span>Un simple numéro par catégorie — valable seulement s'il existe un vrai ordre logique.</span></div>
+      <div class="gterm"><b>One-hot encoding</b><span>Une colonne 0/1 par catégorie — pour des catégories sans ordre logique.</span></div>
+      <div class="gterm"><b>Train / Test split</b><span>Séparer les données en un paquet pour apprendre et un paquet pour vérifier honnêtement, jamais vu pendant l'apprentissage.</span></div>
+      <div class="gterm"><b>Classes déséquilibrées</b><span>Quand une catégorie à prédire est beaucoup plus fréquente qu'une autre — un score global peut alors être trompeur.</span></div>
+      <div class="gterm"><b>Fuite de données (data leakage)</b><span>Utiliser, sans s'en rendre compte, une information du test (ou du futur) pendant l'apprentissage — rend l'évaluation mensongère.</span></div>
+      <div class="gterm"><b>Pipeline</b><span>Une chaîne automatique qui enchaîne toutes les étapes de préparation, toujours dans le bon ordre.</span></div>
+      <div class="gterm"><b>PCA (réduction de dimension)</b><span>Fabriquer quelques nouvelles colonnes qui résument l'essentiel de beaucoup de colonnes d'origine.</span></div>
+    </div>
+  </section>
+
+  <!-- =========================================================== -->
+  <!-- CONCEPTS -->
+  <!-- =========================================================== -->
+  <section class="block prep" id="concepts">
+    <div class="section-head">
+      <span class="section-tag">01 — CONCEPTS</span>
+      <h2>Les 17 étapes, en détail</h2>
+    </div>
+    <p class="lede">Chaque étape suit le même principe : d'abord l'idée avec un exemple simple, ensuite le vocabulaire exact, puis le code.</p>
+
+    <div class="chapter">
+      <h3><span class="num">01</span> Pourquoi prétraiter ?</h3>
+      <div class="analogy">Un modèle apprend uniquement à partir de ce qu'on lui donne — si les données sont sales, il apprend mal, même avec le meilleur algorithme du monde.</div>
+      <p>Un bon algorithme ne corrige pas automatiquement des données mal préparées. Le prétraitement, c'est "laver les légumes avant de cuisiner".</p>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">02</span> Vue d'ensemble du pipeline</h3>
+      <div class="illus">
+        <svg viewBox="0 0 620 90" width="620">
+          <defs><marker id="a1" markerWidth="8" markerHeight="8" refX="5" refY="2.5" orient="auto"><path d="M0,0L0,5L6,2.5z" fill="#8A3B4C"/></marker></defs>
+          <g font-family="JetBrains Mono, monospace" font-size="11" fill="#652A36">
+            <rect x="0" y="25" width="90" height="36" rx="8" fill="#F6E7EA" stroke="#E4C2CA"/><text x="10" y="47">Exploration</text>
+            <line x1="90" y1="43" x2="118" y2="43" stroke="#8A3B4C" marker-end="url(#a1)"/>
+            <rect x="120" y="25" width="90" height="36" rx="8" fill="#F6E7EA" stroke="#E4C2CA"/><text x="128" y="47">Nettoyage</text>
+            <line x1="210" y1="43" x2="238" y2="43" stroke="#8A3B4C" marker-end="url(#a1)"/>
+            <rect x="240" y="25" width="110" height="36" rx="8" fill="#F6E7EA" stroke="#E4C2CA"/><text x="246" y="47">Manq./Aberr.</text>
+            <line x1="350" y1="43" x2="378" y2="43" stroke="#8A3B4C" marker-end="url(#a1)"/>
+            <rect x="380" y="25" width="115" height="36" rx="8" fill="#F6E7EA" stroke="#E4C2CA"/><text x="388" y="47">Encod./Echelle</text>
+            <line x1="495" y1="43" x2="523" y2="43" stroke="#8A3B4C" marker-end="url(#a1)"/>
+            <rect x="525" y="25" width="95" height="36" rx="8" fill="#F6E7EA" stroke="#E4C2CA"/><text x="533" y="47">Train/Test</text>
+          </g>
+        </svg>
+        <figcaption>Le pipeline complet, étape par étape</figcaption>
+      </div>
+      <div class="callout trap"><b>Règle absolue :</b> on sépare train/test <b>avant</b> d'apprendre n'importe quelle statistique (moyenne, échelle, encodage) — sinon fuite de données.</div>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">03</span> Exploration de base</h3>
+      <div class="analogy">Avant de ranger un carton, on l'ouvre d'abord pour voir ce qu'il contient.</div>
+      <pre>df.head()                    # a quoi ca ressemble
+df.info()                    # types + valeurs non-vides par colonne
+df.describe(include="all")   # min, max, moyenne, modalites
+df.isna().sum()               # nombre exact de valeurs manquantes
+df["cible"].value_counts()   # repartition de la variable a predire</pre>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">04</span> Nettoyage (doublons, incohérences)</h3>
+      <div class="analogy">Marie apparaît deux fois à l'identique dans le tableau → ça compte double pour rien.</div>
+      <pre>df = df.drop_duplicates()
+df["filiere"] = df["filiere"].str.strip().str.lower()   # "Info"/"info" -> memes ecritures</pre>
+      <div class="callout trap"><b>Piège :</b> une correction doit toujours être justifiable métier, pas juste "ça a l'air bizarre".</div>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">05</span> Valeurs manquantes</h3>
+      <div class="analogy">L'âge de Jean est vide → on le remplace par l'âge moyen des autres.</div>
+      <table>
+        <tr><th>Situation</th><th>Méthode</th></tr>
+        <tr><td>Numérique, peu de valeurs extrêmes</td><td>Moyenne</td></tr>
+        <tr><td>Numérique, valeurs extrêmes présentes</td><td>Médiane (plus robuste)</td></tr>
+        <tr><td>Catégorielle</td><td>Mode (valeur la plus fréquente)</td></tr>
+        <tr><td>Absence <i>logique</i> (ex: revenu si "sans emploi")</td><td>Ne pas imputer bêtement — mettre 0 ou une catégorie à part</td></tr>
+      </table>
+      <pre>df["age"] = df["age"].fillna(df["age"].mean())</pre>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">06</span> Valeurs aberrantes</h3>
+      <div class="illus">
+        <svg viewBox="0 0 400 90" width="400">
+          <line x1="20" y1="45" x2="380" y2="45" stroke="#E7E2D4" stroke-width="1"/>
+          <rect x="60" y="30" width="140" height="30" fill="none" stroke="#8A3B4C" stroke-width="2"/>
+          <line x1="130" y1="30" x2="130" y2="60" stroke="#8A3B4C" stroke-width="2"/>
+          <line x1="20" y1="45" x2="60" y2="45" stroke="#8A3B4C" stroke-width="2"/>
+          <line x1="200" y1="45" x2="240" y2="45" stroke="#8A3B4C" stroke-width="2"/>
+          <circle cx="360" cy="45" r="5" fill="#A85A21"/>
+          <text x="345" y="70" font-family="JetBrains Mono, monospace" font-size="11" fill="#7C4118">outlier</text>
+        </svg>
+        <figcaption>Boxplot : la boîte contient la majorité des valeurs, le point isolé est l'outlier</figcaption>
+      </div>
+      <p><b>Distinction essentielle :</b> impossible (250 ans → erreur, à corriger) vs rare mais réel (un PDG → à garder, éventuellement plafonner).</p>
+      <pre>Q1, Q3 = df["age"].quantile([0.25, 0.75])
+IQR = Q3 - Q1
+outliers = df[(df["age"] < Q1-1.5*IQR) | (df["age"] > Q3+1.5*IQR)]
+
+# Winsoriser plutot que supprimer :
+df["age"] = df["age"].clip(lower=Q1-1.5*IQR, upper=Q3+1.5*IQR)</pre>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">07</span> Mise à l'échelle (normalisation)</h3>
+      <div class="analogy">Comparer un âge (25) et un salaire (30 000) directement : le salaire écrase l'âge dans le calcul juste à cause de sa grande échelle — comme comparer des km à des mm sans le préciser.</div>
+      <table>
+        <tr><th>Méthode</th><th>Formule</th><th>Concerne</th></tr>
+        <tr><td>Standardisation</td><td>(x−μ)/σ</td><td>Cas général</td></tr>
+        <tr><td>Min-Max</td><td>(x−min)/(max−min)</td><td>Plage fixe [0,1]</td></tr>
+      </table>
+      <pre>from sklearn.preprocessing import StandardScaler
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)   # fit SUR LE TRAIN
+X_test_scaled = scaler.transform(X_test)          # transform seul sur test</pre>
+      <div class="callout trap"><b>Piège :</b> les arbres de décision (posent un seuil sur une variable à la fois) n'ont pas besoin de mise à l'échelle.</div>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">08</span> Transformation logarithmique</h3>
+      <div class="analogy">Un salaire de 900 000€ écrase visuellement tous les salaires "normaux" autour de 25-30 000€ — le log compresse cet écart sans le supprimer.</div>
+      <pre>df["salaire_log"] = np.log1p(df["salaire"])   # log(1+x), evite log(0)</pre>
+      <p>Utile pour une colonne "beaucoup de valeurs proches + quelques valeurs énormes" (revenus, vues vidéo, prix immobilier...).</p>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">09</span> Feature engineering</h3>
+      <div class="analogy">4 absences sur 100 jours, ou 4 absences sur 20 jours — le nombre brut "4" cache une réalité très différente. Un taux raconte la vraie histoire.</div>
+      <pre>df["taux_absence"] = df["absences"] / df["jours_cours"]        # ratio
+df["moyenne"] = (df["note1"] + df["note2"]) / 2                  # agregation
+df["travail_regulier"] = (df["heures_etude"] >= 5).astype(int)   # binarisation</pre>
+      <div class="callout trap"><b>Piège (fuite de données) :</b> une nouvelle colonne ne doit jamais être fabriquée avec une info qui n'existera pas au moment réel de la prédiction.</div>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">10</span> Encodage des variables catégorielles</h3>
+      <div class="illus">
+        <svg viewBox="0 0 420 100" width="420">
+          <g font-family="JetBrains Mono, monospace" font-size="11" fill="#652A36">
+            <text x="0" y="20">Filiere : Droit / Info / Gestion (pas d'ordre)</text>
+            <rect x="0" y="30" width="36" height="26" fill="#F6E7EA" stroke="#E4C2CA"/><text x="10" y="47">1</text>
+            <rect x="40" y="30" width="36" height="26" fill="#F6E7EA" stroke="#E4C2CA"/><text x="50" y="47">0</text>
+            <rect x="80" y="30" width="36" height="26" fill="#F6E7EA" stroke="#E4C2CA"/><text x="90" y="47">0</text>
+            <text x="130" y="47">← one-hot (3 colonnes, un seul 1)</text>
+            <text x="0" y="80">Niveau : L1 &lt; L2 &lt; L3 (ordre reel)</text>
+            <rect x="230" y="63" width="36" height="26" fill="#E1F2EE" stroke="#B9DED6"/><text x="242" y="80">1</text>
+            <text x="280" y="80">← ordinal (un seul numero)</text>
+          </g>
+        </svg>
+        <figcaption>Deux méthodes selon qu'un ordre logique existe ou non</figcaption>
+      </div>
+      <pre># Ordinal (ordre reel)
+df["niveau_code"] = df["niveau"].map({"L1":1,"L2":2,"L3":3})
+
+# One-hot (pas d'ordre)
+from sklearn.preprocessing import OneHotEncoder
+encoder = OneHotEncoder(handle_unknown="ignore")
+X_cat = encoder.fit_transform(df[["filiere"]])</pre>
+      <div class="callout trap"><b>Piège :</b> mettre un simple numéro sur des catégories SANS ordre fait croire au modèle qu'il existe une relation de grandeur qui n'existe pas.</div>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">11</span> Séparation train / validation / test</h3>
+      <div class="analogy">Réviser avec des exercices, puis se tester avec des questions jamais vues — sinon on "récite" au lieu de prouver qu'on a compris.</div>
+      <pre>from sklearn.model_selection import train_test_split
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)</pre>
+      <p><code class="inline">stratify=y</code> garde la même proportion de chaque catégorie des deux côtés du split.</p>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">12</span> Données déséquilibrées</h3>
+      <div class="analogy">990 patients sains, 10 malades : un modèle qui répond toujours "sain" a 99% de bonnes réponses tout en étant totalement inutile.</div>
+      <p>Métriques adaptées : rappel, précision, F1-score, matrice de confusion — jamais l'accuracy seule.</p>
+      <pre>from sklearn.linear_model import LogisticRegression
+model = LogisticRegression(class_weight="balanced")   # penalise plus l'erreur sur la classe rare</pre>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">13</span> La fuite de données</h3>
+      <div class="analogy">Comme réviser en ayant déjà vu les vraies questions d'examen sans le vouloir — le score devient mensonger.</div>
+      <pre>## MAUVAIS
+X_scaled = scaler.fit_transform(X)                          # fit sur TOUT
+X_train, X_test = train_test_split(X_scaled, y)
+
+## BON
+X_train, X_test, y_train, y_test = train_test_split(X, y)   # separation D'ABORD
+scaler.fit(X_train)
+X_train_s = scaler.transform(X_train)
+X_test_s = scaler.transform(X_test)</pre>
+      <div class="callout vocab"><b>Règle en 6 mots :</b> fit sur le train, transform partout.</div>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">14</span> Le pipeline scikit-learn</h3>
+      <div class="analogy">Une chaîne de montage : toujours le même ordre, jamais d'étape oubliée — même sur beaucoup de colonnes différentes.</div>
+      <pre>from sklearn.compose import ColumnTransformer
+from sklearn.pipeline import Pipeline
+
+preprocessor = ColumnTransformer([
+    ("num", Pipeline([("imputer", SimpleImputer(strategy="median")),
+                       ("scaler", StandardScaler())]), num_cols),
+    ("cat", Pipeline([("imputer", SimpleImputer(strategy="most_frequent")),
+                       ("encoder", OneHotEncoder(handle_unknown="ignore"))]), cat_cols)
+])
+X_train_ready = preprocessor.fit_transform(X_train)
+X_test_ready = preprocessor.transform(X_test)</pre>
+      <p>Même résultat qu'à la main, mais impossible d'oublier une étape ou de se tromper d'ordre.</p>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">15</span> Réduction de dimension (sélection vs PCA)</h3>
+      <table>
+        <tr><th></th><th>Sélection de variables</th><th>PCA (extraction)</th></tr>
+        <tr><td>Principe</td><td>Jette des colonnes existantes</td><td>Fabrique de nouvelles combinaisons</td></tr>
+        <tr><td>Interprétable ?</td><td>Oui</td><td>Non — le sens des variables se perd</td></tr>
+      </table>
+      <pre>from sklearn.decomposition import PCA
+pca = PCA(n_components=2)
+X_pca = pca.fit_transform(X_scaled)     # PCA toujours APRES le scaling
+print(pca.explained_variance_ratio_)    # % de variance expliquee par composante</pre>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">16</span> Prétraitement selon le modèle</h3>
+      <table>
+        <tr><th>Modèle</th><th>Mise à l'échelle nécessaire ?</th></tr>
+        <tr><td>Régression, KNN, SVM, réseau de neurones</td><td>Oui, indispensable</td></tr>
+        <tr><td>Arbre de décision, Random Forest</td><td>Peu nécessaire</td></tr>
+      </table>
+      <p>Seule chose toujours vraie, quel que soit le modèle : <b>l'encodage</b> (aucun modèle ne calcule avec du texte).</p>
+    </div>
+
+    <div class="chapter">
+      <h3><span class="num">17</span> Le prétraitement en production</h3>
+      <div class="analogy">Une recette de gâteau qu'on ressort telle quelle plutôt que de la réinventer à chaque commande.</div>
+      <pre>import joblib
+joblib.dump(preprocessor, "preprocessor.joblib")     # sauvegarder les regles apprises
+preprocessor_recharge = joblib.load("preprocessor.joblib")
+resultat = preprocessor_recharge.transform(nouvelle_donnee)   # jamais de fit ici</pre>
+      <div class="callout trap"><b>Piège :</b> une catégorie jamais vue à l'entraînement (ex: nouvelle ville) fait planter le code sans <code class="inline">handle_unknown="ignore"</code>.</div>
+    </div>
+  </section>
+
+  <!-- =========================================================== -->
+  <!-- EXERCICES -->
+  <!-- =========================================================== -->
+  <section class="block exo" id="exercices">
+    <div class="section-head">
+      <span class="section-tag">02 — EXERCICES</span>
+      <h2>Exercices corrigés</h2>
+    </div>
+    <p class="lede">Cherche d'abord de ton côté avant de cliquer sur « Voir la correction ».</p>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 1 · Diagnostic</span>
+      <h4>Repérer plusieurs problèmes dans un mini-tableau</h4>
+      <table>
+        <tr><th>id</th><th>age</th><th>heures_etude</th><th>filiere</th><th>note</th></tr>
+        <tr><td>1</td><td>19</td><td>8</td><td>Info</td><td>13</td></tr>
+        <tr><td>2</td><td>21</td><td>1</td><td>Gestion</td><td>6</td></tr>
+        <tr><td>3</td><td>20</td><td></td><td>Info</td><td>11</td></tr>
+        <tr><td>4</td><td>45</td><td>30</td><td>Droit</td><td>4</td></tr>
+        <tr><td>5</td><td>19</td><td>7</td><td>info</td><td>12</td></tr>
+      </table>
+      <p>Liste tous les problèmes que tu repères.</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution">
+          <p><b>id 3</b> : valeur manquante (heures_etude vide)</p>
+          <p><b>id 5</b> : catégorie incohérente ("info" au lieu de "Info")</p>
+          <p><b>id 4</b> : valeur aberrante possible (age=45 et heures_etude=30, très éloignés des autres)</p>
+          <p><b>id 1 et id 5</b> : profils presque identiques → doublon potentiel, à vérifier avant de supprimer (pas d'office)</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 2 · Valeurs manquantes</span>
+      <h4>Choisir la bonne stratégie</h4>
+      <p>Une colonne "revenu" est vide pour tous les répondants ayant coché "sans emploi". Faut-il la remplacer par la moyenne des autres revenus ?</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution"><p>Non — cette absence n'est pas un oubli, c'est une conséquence logique du statut. La remplacer par la moyenne des employés fausserait complètement l'information. Mieux vaut mettre 0 ou créer une catégorie à part.</p></div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 3 · Valeurs aberrantes</span>
+      <h4>IQR à la main</h4>
+      <p>Pour les âges [19, 20, 21, 22, 60], calcule Q1, Q3, IQR, et dis si 60 est une valeur aberrante (seuil 1.5×IQR).</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution">
+          <p>Valeurs triées : 19, 20, 21, 22, 60. Q1≈20, Q3≈22, IQR=2.</p>
+          <p>Borne supérieure = 22 + 1.5×2 = 25. Comme 60 &gt; 25, <b>c'est une valeur aberrante</b>.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 4 · Encodage</span>
+      <h4>Ordinal ou one-hot ?</h4>
+      <p>Une colonne "taille" contient S, M, L, XL. Quelle méthode d'encodage choisir, et pourquoi ?</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution"><p><b>Ordinal</b> (S=1, M=2, L=3, XL=4) — il existe un ordre réel entre les tailles, donc un simple numéro est juste et plus économe que le one-hot.</p></div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 5 · Fuite de données</span>
+      <h4>Repérer l'erreur dans ce code</h4>
+      <pre style="margin:0">scaler = StandardScaler()
+X_scaled = scaler.fit_transform(X)
+X_train, X_test, y_train, y_test = train_test_split(X_scaled, y)</pre>
+      <details><summary>Voir la correction</summary>
+        <div class="solution">
+          <p>Le <code class="inline">fit_transform</code> est appliqué sur <b>tout</b> X, avant la séparation train/test — la moyenne et l'écart-type appris contiennent déjà de l'information du futur "test". C'est une fuite de données.</p>
+          <p>Correction : séparer d'abord, puis <code class="inline">scaler.fit(X_train)</code> seul, puis <code class="inline">transform</code> sur train et test.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 6 · Classes déséquilibrées</span>
+      <h4>Interpréter un score</h4>
+      <p>Sur 100 000 transactions dont 80 frauduleuses, un modèle atteint 99,92% de bonnes réponses en prédisant toujours "non frauduleux". Ce score est-il une bonne nouvelle ?</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution"><p>Non — avec seulement 0,08% de fraudes, ce score ne prouve rien. Il faut vérifier combien de vraies fraudes ont été détectées (le rappel), pas juste le taux global de bonnes réponses.</p></div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 7 · Feature engineering</span>
+      <h4>Créer une variable utile</h4>
+      <p>Deux étudiants ont 4 absences chacun, mais l'un sur 100 jours de cours, l'autre sur 20 jours. Quelle colonne créer pour révéler la vraie différence ?</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution"><pre style="margin:0">df["taux_absence"] = df["absences"] / df["jours_cours"]</pre>
+          <p>Résultat : 4% pour le premier, 20% pour le second — un ratio révèle ce que le nombre brut cachait.</p>
+        </div>
+      </details>
+    </div>
+
+    <div class="exo-item">
+      <span class="exo-num">EXO 8 · Production</span>
+      <h4>Nouvelle catégorie jamais vue</h4>
+      <p>Un pipeline entraîné avec les filières Info/Gestion/Droit reçoit en production un étudiant en filière "Musique". Que se passe-t-il si <code class="inline">handle_unknown="ignore"</code> a été utilisé sur le <code class="inline">OneHotEncoder</code> ?</p>
+      <details><summary>Voir la correction</summary>
+        <div class="solution"><p>Le pipeline ne plante pas : toutes les colonnes one-hot de filière sont mises à 0 pour cet étudiant (aucune catégorie connue ne correspond), au lieu de lever une erreur.</p></div>
+      </details>
+    </div>
+  </section>
+
+  <footer>Fiche complète — Prétraitement des données — pour préparer le TP StudentsPerformance.csv</footer>
+</div>
+
+</body>
+</html>
